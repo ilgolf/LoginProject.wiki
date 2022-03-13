@@ -6,4 +6,3 @@ Login Project는 회원 도메인을 통하여 Rest API를 개발하고 인증 �
 사용한 기술 스택 : Spring Boot 2.5.x, Spring Data JPA, Spring Security, H2 Database, gradle 7.x.x
 
 테스트 환경 : Junit5, Postman
-

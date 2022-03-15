@@ -150,6 +150,111 @@ public MemberResponse findByEmail(final String email) {
 
 ### 7차 fix. 
 
-Postman 테스트를 할 때 업데이트 후 회원 조회를 할 때 Security Context에서 저장을 안해서 변경 전 Email로 데이터를 가져와 MemberNotFoundException 예외가 발생했습니다. 이를 해결하기 위해선 update시 회원 변경된 정보를 Context에 저장해줘야합니다. 
+Postman 테스트를 할 때 업데이트 후 회원 조회를 할 때 `Security Context` 에서 저장을 안해서 변경 전 Email로 데이터를 가져와 `MemberNotFoundException` 예외가 발생했습니다. 이를 해결하기 위해선 update시 회원 변경된 정보를 Context에 저장해줘야합니다. 
 
 변경 전.
+
+```java
+public void updateMember(final Member update, final String email) throws DuplicateMemberException {
+        isDuplicate(update);
+
+        Member findMember = memberRepository.findByEmail(email)
+                .orElseThrow(() -> new MemberNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
+
+        findMember.update(update, encoder);
+    }
+```
+
+변경 후.
+
+```java
+public void updateMember(final Member update, final String email) throws DuplicateMemberException {
+        isDuplicate(update);
+
+        Member findMember = memberRepository.findByEmail(email)
+                .orElseThrow(() -> new MemberNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
+
+        findMember.update(update, encoder);
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(update.getEmail(), update.getPassword()));
+    }
+```
+
+### 8차 fix. 
+
+```java
+List<Member> findByNameContaining(final String name, final Pageable pageable);
+```
+
+like 관련된 Query를 날릴 때 Spring data JPA에 naming space에 대해 잘 알고 있으면 더 쉽고 간편하게 할 수 있습니다. 위 코드는 파라미터로 받은 name 을 포함한 데이터를 뽑아오는 쿼리를 DB로 보냅니다. 그 외에도 여러 naming space가 존재하는데 다음과 같습니다.
+
+```java
+List<Member> findByNameLike(final String name, final Pageable pageable); // Like:검색어 직접 %을 넣어줘야한다.
+List<Member> findByNameStartsWith(final String name, final Pageable pageable); // startsWith 쿼리가 나간다. name%
+List<Member> findByNameEndsWith(final String name, final Pageable pageable); // endsWith 쿼리가 나간다. %name
+```
+
+기준으로 개발자가 직접 원하는 Query가 DB로 가게 끔 코딩을 해줘야 합니다. 본 프로젝트에선 포함된 정보를 갖고 오기 때문에 `findByNameContaining` 을 사용했습니다.
+
+### 9차 fix.
+
+Security Context에 있는 정보를 변경해줄 때 UsernamePasswordAuthenticationToken에 반드시 이메일 정보와 rawPassword(인코딩 되지 않은 비밀번호)를 넣어줘야 합니다. 왜 일까요? 정답은 DaoAuthenticationProvider 로직에 있습니다.
+
+
+- DaoAuthenticationProvider.java
+```java
+       protected void additionalAuthenticationChecks(UserDetails userDetails,
+			UsernamePasswordAuthenticationToken authentication) throws AuthenticationException {
+		if (authentication.getCredentials() == null) {
+			this.logger.debug("Failed to authenticate since no credentials provided");
+			throw new BadCredentialsException(this.messages
+					.getMessage("AbstractUserDetailsAuthenticationProvider.badCredentials", "Bad credentials"));
+		}
+		String presentedPassword = authentication.getCredentials().toString();
+		if (!this.passwordEncoder.matches(presentedPassword, userDetails.getPassword())) {
+			this.logger.debug("Failed to authenticate since password does not match stored value");
+			throw new BadCredentialsException(this.messages
+					.getMessage("AbstractUserDetailsAuthenticationProvider.badCredentials", "Bad credentials"));
+		}
+	}
+```
+
+- PassowrdEncoder.java
+```java
+boolean matches(CharSequence rawPassword, String encodedPassword);
+```
+
+보다 싶이 UserDetails에 인코딩 된 비밀번호와 UsernamePasswordAuthenticationToken에 인자로 받은 인코딩 되지 않은 비밀 번호를 비교를 통해 검증하고 있습니다. 그렇기 때문에 UsernamePasswordAuthenticationToken에 인코딩된 비밀번호를 넣어선 안됩니다. 
+
+변경 전
+
+```java
+public void updateMember(final Member update, final String email) throws DuplicateMemberException {
+        isDuplicate(update);
+
+        Member findMember = memberRepository.findByEmail(email)
+                .orElseThrow(() -> new MemberNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
+
+        findMember.update(update, encoder);
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(findMember.getEmail(), findMember.getPassword()));
+    }
+```
+
+변경 후
+
+```java
+public void updateMember(final Member update, final String email) throws DuplicateMemberException {
+        isDuplicate(update);
+
+        Member findMember = memberRepository.findByEmail(email)
+                .orElseThrow(() -> new MemberNotFoundException(ErrorCode.MEMBER_NOT_FOUND));
+
+        findMember.update(update, encoder);
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(update.getEmail(), update.getPassword()));
+    }
+```

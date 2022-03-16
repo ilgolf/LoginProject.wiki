@@ -8,6 +8,7 @@
 4. 응답 받은 이메일이 화면에 표시되며 완료된다. ex) email@naver.com 님 가입을 환영합니다! 
 
 
+
 - 요청 받는 Controller
 
 ```java
@@ -43,6 +44,8 @@ public String signUp(final Member requestMember) throws DuplicateMemberException
 2. 회원 수정 데이터를 patch를 요청 받아오고 Service에서 비즈니스 로직을 수행한다.
 3. 회원 수정이 되면 update 쿼리가 나가고 정보가 변경된다. (이 때 Security Context에 저장된다.)
 4. 변경 된 정보를 password를 제외한 나머지 정보를 보여주며 클라이언트가 변경된 정보를 알 수 있게 해준다.
+
+
 
 - 요청받는 Controller
 

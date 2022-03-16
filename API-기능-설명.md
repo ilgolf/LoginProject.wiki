@@ -7,6 +7,7 @@
 3. 처리한 데이터를 응답 DTO로 반환하여 클라이언트에게 JSON으로 응답한다.
 4. 응답 받은 이메일이 화면에 표시되며 완료된다. ex) email@naver.com 님 가입을 환영합니다! 
 
+
 - 요청 받는 Controller
 
 ```java
@@ -54,6 +55,7 @@ public ResponseEntity<Void> update(
     return ResponseEntity.ok().build();
 }
 ```
+
 
 - 비즈니스 로직
 

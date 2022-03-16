@@ -20,6 +20,7 @@ public ResponseEntity<String> register(@Valid @RequestBody final JoinRequest mem
 ```
 
 
+
 - 비즈니스 로직 
 
 ```java
@@ -55,6 +56,7 @@ public ResponseEntity<Void> update(
     return ResponseEntity.ok().build();
 }
 ```
+
 
 
 - 비즈니스 로직

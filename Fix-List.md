@@ -258,3 +258,43 @@ public void updateMember(final Member update, final String email) throws Duplica
                 new UsernamePasswordAuthenticationToken(update.getEmail(), update.getPassword()));
     }
 ```
+
+### 10차 fix
+
+나이에 대한 고민이 생겨 다음과 같은 해결책을 만들었습니다. 일단 먼저 나이를 그대로 int형으로 받아와 저장할 때 문제를 말씀드리면 다음과 같습니다.
+
+1. 나이를 매년 update 해줘야 한다. 
+
+2. 만 나이를 적는 사람과 한국 나이를 적는 사람으로 구분될 수 있다. (혹은 빠른 나이도 존재할 수 있다.)
+
+3. 나이 만으론 생년월일을 알 수 없다. 
+
+이 문제를 해결하기 위해 본 프로젝트에선 다음과 같은 코드를 추가했습니다.
+
+```java
+private int addAge(final LocalDate birth) {
+    int memberYear = birth.getYear();
+    int nowYear = LocalDate.now().getYear();
+
+    return nowYear - memberYear;
+}
+```
+
+그리고 생성자에는 다음 코드를 추가했습니다.
+
+```java
+@Builder
+protected Member(final Long id, final String email, final String password, RoleType roleType,
+              final String nickname, final String name, final LocalDate birth) {
+    this.id = id;
+    this.email = email;
+    this.password = password;
+    this.roleType = roleType;
+    this.nickname = nickname;
+    this.name = name;
+    this.birth = birth; // 생년월일 추가
+    this.age = addAge(birth); // 나이는 내부 로직으로 받아온다.
+}
+```
+
+이 코드를 설명 드리면 회원 나이를 생성자 단계에서 받아오는 것입니다. 이 경우에 생성자가 만들어지면 자동으로 매년 마다 나이가 바뀔 것입니다. 그리고 또한 생년월일에 대한 정보를 추가적으로 알 수 있고 만약 생일 이벤트 같은 추가 서비스가 추가되더라도 어렵지 않게 추가할 수 있습니다. 또한 만 나이와 일반 나이에 대한 불일치 문제를 해결할 수 있습니다. 

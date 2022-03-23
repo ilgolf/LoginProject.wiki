@@ -74,3 +74,18 @@ public void updateMember(final Member update, final String email) throws Duplica
             new UsernamePasswordAuthenticationToken(update.getEmail(), update.getPassword()));
 }
 ```
+
+## FindOne 요구사항 (개인 조회)
+
+1. 회원 조회하기에 들어가면 이메일, 닉네임, 이름을 조회할 수 있다.
+
+```java
+@GetMapping("/email")
+public ResponseEntity<MemberResponse> findMember() {
+    return ResponseEntity.ok(memberService.findByEmail(getEmail()));
+}
+```
+
+## FindAll 요구사항 (전체 조회)
+
+1. 
